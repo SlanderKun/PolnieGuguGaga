@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
+    "prebuild": "prisma contract emit",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma skills sync || exit 0",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "db:seed": "node src/prisma/seed.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
