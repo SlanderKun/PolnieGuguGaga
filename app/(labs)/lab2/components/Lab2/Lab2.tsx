@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useTransition } from "react";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 
 import {
     emptyBitArray,
     randomBitArray,
+    parseBits,
     setBit,
     toggleBit,
     union,
@@ -21,14 +22,27 @@ import {
 import Lab2Controls from "../Lab2Controls/Lab2Controls";
 import OperationTabs, { OPERATIONS } from "../OperationTabs/OperationTabs";
 import BitScale from "../BitScale/BitScale";
+import { getMasks } from "../../actions";
+import type { MaskDTO } from "../../types";
 import styles from "./styles.module.css";
 
-export default function Lab2() {
+interface Props {
+    initialMasks: MaskDTO[];
+    dbError: string | null;
+}
+
+export default function Lab2({ initialMasks, dbError }: Props) {
     const [byteCount, setByteCount] = useState(1);
     const [a, setA] = useState<BitArray>(() => emptyBitArray(1));
     const [b, setB] = useState<BitArray>(() => emptyBitArray(1));
     const [tab, setTab] = useState(0);
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+    const [masks, setMasks] = useState<MaskDTO[]>(initialMasks);
+    const [dbErrorState, setDbErrorState] = useState<string | null>(dbError);
+    const [selectedMaskId, setSelectedMaskId] = useState("");
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [isRefreshing, startTransition] = useTransition();
 
     const op = OPERATIONS[tab];
     const isUnary = op.arity === "unary";
@@ -43,6 +57,30 @@ export default function Lab2() {
     const generateA = () => {
         setA(randomBitArray(byteCount));
         setSelectedIndex(null);
+    };
+
+    const loadMask = () => {
+        const mask = masks.find((m) => m.id === selectedMaskId);
+        if (!mask) return;
+        try {
+            const parsed = parseBits(mask.bits, mask.byteCount);
+            setA(parsed);
+            setByteCount(mask.byteCount);
+            setB(emptyBitArray(mask.byteCount));
+            setSelectedIndex(null);
+            setLoadError(null);
+        } catch (e) {
+            setLoadError(e instanceof Error ? e.message : "Не удалось разобрать маску из БД");
+        }
+    };
+
+    const refreshMasks = () => {
+        startTransition(async () => {
+            const res = await getMasks();
+            setMasks(res.masks);
+            setDbErrorState(res.error);
+            setSelectedMaskId((prev) => (res.masks.some((m) => m.id === prev) ? prev : ""));
+        });
     };
 
     // setState внутри useMemo запрещён — ошибку возвращаем как часть результата
@@ -69,14 +107,37 @@ export default function Lab2() {
                 Лаба 2 — Битовые операции
             </Typography>
             <Typography variant="body2" color="text.secondary" className={styles.intro}>
-                Источник данных: случайная генерация шкалы A. Операции «Установить 1/0» применяются
-                к одному выбранному биту A, остальные — к паре шкал A и B (B вводите кликами).
+                Источник данных: маски из базы данных (PostgreSQL), случайная генерация — дополнительный режим.
+                Операции «Установить 1/0» применяются к одному выбранному биту A, остальные — к паре шкал A и B
+                (B вводите кликами).
             </Typography>
+
+            {dbErrorState && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    {dbErrorState}
+                </Alert>
+            )}
+            {loadError && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    {loadError}
+                </Alert>
+            )}
+            {!dbErrorState && masks.length === 0 && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    В базе нет масок. Заполните её командой: npm run db:seed
+                </Alert>
+            )}
 
             <Lab2Controls
                 byteCount={byteCount}
                 onByteCountChange={changeByteCount}
                 onGenerate={generateA}
+                masks={masks}
+                selectedMaskId={selectedMaskId}
+                onMaskChange={setSelectedMaskId}
+                onLoadMask={loadMask}
+                onRefresh={refreshMasks}
+                isRefreshing={isRefreshing}
             />
 
             <OperationTabs value={tab} onChange={setTab} />
