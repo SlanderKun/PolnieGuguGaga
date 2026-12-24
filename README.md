@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gugu Gaga — алгоритмы дискретной математики
 
-## Getting Started
+Веб-приложение на Next.js, React и TypeScript. Для первой работы достаточно браузера и запущенного приложения. Во второй работе Prisma читает битовые маски из PostgreSQL 18.
 
-First, run the development server:
+- [Лабораторная № 1](http://localhost:4000/lab1) — таблица истинности, СДНФ и СКНФ.
+- [Лабораторная № 2](http://localhost:4000/lab2) — шесть битовых операций над масками длиной от 1 до 4 байт.
 
-```bash
+## Первый запуск
+
+Установите Git, Node.js 24.11 или новее в ветке 24.x с npm и Docker с Compose v2. На Windows запустите Docker Desktop. Приложение работает на компьютере, в контейнере запускается только база данных.
+
+1. Склонируйте проект и установите зависимости.
+
+   ```sh
+   git clone https://github.com/SlanderKun/PolnieGuguGaga.git
+   cd PolnieGuguGaga
+   npm ci
+   ```
+
+2. Создайте рядом с `package.json` файл `.env`. Для локальной базы из [docker-compose.yml](docker-compose.yml) добавьте строку
+
+   ```dotenv
+   DATABASE_URL="postgresql://postgres:mysecretpassword@localhost:5432/gugu_gaga"
+   ```
+
+3. Запустите PostgreSQL, примените миграцию и добавьте четыре тестовые маски.
+
+   ```sh
+   docker compose up -d --wait database
+   npx prisma db migrate
+   npm run db:seed
+   ```
+
+4. Запустите приложение и откройте [первую](http://localhost:4000/lab1) или [вторую](http://localhost:4000/lab2) работу.
+
+   ```sh
+   npm run dev
+   ```
+
+Для запуска только первой работы пропустите шаги 2 и 3. Docker в этом случае не нужен.
+
+## Повторный запуск и остановка
+
+Из корня проекта выполните
+
+```sh
+docker compose up -d --wait database
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Чтобы остановить приложение, нажмите **Ctrl+C**. Затем выполните `docker compose stop database`. Маски сохранятся в томе `postgres_data`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Запуск собранной версии
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+После настройки базы остановите сервер разработки и выполните
 
-## Learn More
+```sh
+npm run build
+npm start -- -p 4000
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Для публичного развёртывания задайте собственный `DATABASE_URL` и используйте отдельные учётные данные. Пример выше предназначен для локальной разработки.
