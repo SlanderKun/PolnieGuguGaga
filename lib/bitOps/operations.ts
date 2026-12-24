@@ -1,4 +1,4 @@
-import { BITS_IN_BYTE } from "./random";
+import { bitCount } from "./random";
 import type { Bit, BitArray } from "./types";
 
 export function setBit(arr: BitArray, index: number, value: Bit): BitArray {
@@ -46,15 +46,13 @@ export function bitsToString(arr: BitArray): string {
 }
 
 export function parseBits(bits: string, byteCount: number): BitArray {
-    if (!Number.isInteger(byteCount) || byteCount < 1 || byteCount > 4) {
-        throw new Error(`Количество байт должно быть целым от 1 до 4, получено: ${byteCount}`);
-    }
-    if (!/^[01]+$/.test(bits)) {
+    const expectedLength = bitCount(byteCount);
+    if (typeof bits !== "string" || !/^[01]+$/.test(bits)) {
         throw new Error("Строка битов должна содержать только символы 0 и 1");
     }
-    if (bits.length !== byteCount * BITS_IN_BYTE) {
+    if (bits.length !== expectedLength) {
         throw new Error(
-            `Длина строки битов (${bits.length}) не совпадает с размером маски: ${byteCount} байт = ${byteCount * BITS_IN_BYTE} бит`,
+            `Длина строки битов (${bits.length}) не совпадает с размером маски: ${byteCount} байт = ${expectedLength} бит`,
         );
     }
     return Array.from(bits, (c) => (c === "1" ? 1 : 0) as Bit);

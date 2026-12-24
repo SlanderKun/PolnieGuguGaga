@@ -1,7 +1,8 @@
 import type { Bit } from "./types";
+import { truthTableSize } from "./truthTable";
 
 export function randomK(n: number): Bit[] {
-    const size = 1 << n;
+    const size = truthTableSize(n);
     return Array.from({ length: size }, () => (Math.random() < 0.5 ? 0 : 1) as Bit);
 }
 

@@ -48,6 +48,13 @@ export default function Lab2({ initialMasks, dbError }: Props) {
     const isUnary = op.arity === "unary";
 
     const changeByteCount = (value: number) => {
+        if (value === byteCount) return;
+        if (!Number.isInteger(value) || value < 1 || value > 4) {
+            setLoadError("Выберите от 1 до 4 байт.");
+            return;
+        }
+        setLoadError(null);
+        setSelectedMaskId("");
         setByteCount(value);
         setA(emptyBitArray(value));
         setB(emptyBitArray(value));
@@ -55,6 +62,8 @@ export default function Lab2({ initialMasks, dbError }: Props) {
     };
 
     const generateA = () => {
+        setLoadError(null);
+        setSelectedMaskId("");
         setA(randomBitArray(byteCount));
         setSelectedIndex(null);
     };
@@ -66,7 +75,7 @@ export default function Lab2({ initialMasks, dbError }: Props) {
             const parsed = parseBits(mask.bits, mask.byteCount);
             setA(parsed);
             setByteCount(mask.byteCount);
-            setB(emptyBitArray(mask.byteCount));
+            if (mask.byteCount !== byteCount) setB(emptyBitArray(mask.byteCount));
             setSelectedIndex(null);
             setLoadError(null);
         } catch (e) {
@@ -76,10 +85,16 @@ export default function Lab2({ initialMasks, dbError }: Props) {
 
     const refreshMasks = () => {
         startTransition(async () => {
-            const res = await getMasks();
-            setMasks(res.masks);
-            setDbErrorState(res.error);
-            setSelectedMaskId((prev) => (res.masks.some((m) => m.id === prev) ? prev : ""));
+            try {
+                const res = await getMasks();
+                setDbErrorState(res.error);
+                if (res.error) return;
+                setLoadError(null);
+                setMasks(res.masks);
+                setSelectedMaskId((prev) => (res.masks.some((m) => m.id === prev) ? prev : ""));
+            } catch {
+                setDbErrorState("Не удалось обновить список масок. Проверьте соединение и повторите попытку.");
+            }
         });
     };
 
@@ -134,7 +149,10 @@ export default function Lab2({ initialMasks, dbError }: Props) {
                 onGenerate={generateA}
                 masks={masks}
                 selectedMaskId={selectedMaskId}
-                onMaskChange={setSelectedMaskId}
+                onMaskChange={(id) => {
+                    setSelectedMaskId(id);
+                    setLoadError(null);
+                }}
                 onLoadMask={loadMask}
                 onRefresh={refreshMasks}
                 isRefreshing={isRefreshing}

@@ -61,10 +61,19 @@ export default function Lab1() {
                 Лаба 1 — СДНФ / СКНФ
             </Typography>
             <Typography variant="body2" color="text.secondary" className={styles.intro}>
-                Очередной казик.
+                Выберите число переменных и сгенерируйте вектор значений функции.
             </Typography>
 
-            <Lab1Controls maxN={n} onMaxNChange={setN} onGenerate={generate} />
+            <Lab1Controls
+                maxN={n}
+                onMaxNChange={(value) => {
+                    if (value === n) return;
+                    setN(value);
+                    setData(null);
+                    setGenError(null);
+                }}
+                onGenerate={generate}
+            />
 
             {shownError && (
                 <Alert severity="error" sx={{ mb: 3 }}>
