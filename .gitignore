@@ -46,6 +46,11 @@ next-env.d.ts
 .claude/
 .cursor
 .cursor/
+
+# Prisma agent skills
+/.agents/skills/
+/.devin/skills/
+
 node_modules/
 dist/
 .env
